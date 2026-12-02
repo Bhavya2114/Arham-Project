@@ -239,6 +239,10 @@ const ProjectDetails = () => {
       setReturnError(`The date can't be before the project start (${formatDateToIndian(project.startDate)}).`);
       return;
     }
+    if (dateKey > toApiDateFormat(new Date())) {
+      setReturnError("The date can't be in the future.");
+      return;
+    }
     if (returnForm.destination === 'PROJECT' && !returnForm.destinationProject) {
       setReturnError('Choose the project to transfer it to.');
       return;
@@ -1531,6 +1535,7 @@ const ProjectDetails = () => {
                           value={returnForm.returnDate}
                           onChange={(v) => updateReturnForm({ returnDate: v })}
                           min={projectStartKey || undefined}
+                          max={toApiDateFormat(new Date())}
                           className="py-2.5 sm:text-sm"
                         />
                       </div>

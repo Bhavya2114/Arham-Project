@@ -202,6 +202,9 @@ export const createMaterialReturn = async (input: CreateMaterialReturnInput, use
     const [y, m, d] = istKey((project as any).startDate).split('-');
     throw httpError(`The transfer date can't be before the project start (${d}/${m}/${y})`, 400);
   }
+  if (istKey(returnDate) > istKey(new Date())) {
+    throw httpError("The transfer date can't be in the future", 400);
+  }
 
   // Reserve the quantities on each source issue. The filter re-checks what is left, so two
   // returns at the same moment can't both take the same leftover.

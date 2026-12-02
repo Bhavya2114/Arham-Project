@@ -188,6 +188,12 @@ describe('Material return API', () => {
     expect(res.body.message).toMatch(/before the project start \(01\/06\/2026\)/);
   });
 
+  it('will not accept a future date', async () => {
+    const res = await ret({ quantity: 1, destination: 'INVENTORY', returnDate: '2099-01-01' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/can't be in the future/);
+  });
+
   it('will not send to a completed project or to itself', async () => {
     const done = await ret({ quantity: 1, destination: 'PROJECT', destinationProject: completedProject });
     expect(done.status).toBe(400);
