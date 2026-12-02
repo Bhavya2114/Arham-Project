@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 import { MaterialConsumption } from '../models/MaterialConsumption';
 import { Project } from '../models/Project';
 import { Product } from '../models/Product';
-import { roundStoredStock } from '../utils/stockQty';
+import { roundQty, roundStoredStock } from '../utils/stockQty';
+import { returnableQuantity } from './materialReturn.service';
 import { User } from '../models/User';
 import { CreateMaterialConsumptionInput } from '../validators/materialConsumption.validator';
 import { PROJECT_GST_RATE, PROJECT_GST_MULTIPLIER, roundToTwo, getFixedBillingRate } from '../constants/projectGst.constants';
@@ -63,7 +64,20 @@ const mapMaterialConsumptionResponse = (mc: any) => {
     supplierInvoiceTotal: issuedMaterialValueIncludingGST,
     supplierInvoiceValue: issuedMaterialValueIncludingGST,
     billedQuantity: Number(mc.billedQuantity || 0),
-    unbilledQuantity: Math.max(0, Number(mc.quantity || 0) - Number(mc.billedQuantity || 0)),
+    returnedQuantity: roundQty(Number(mc.returnedQuantity || 0)),
+    // Returned leftover can't be invoiced, and invoiced quantity can't be returned
+    unbilledQuantity: Math.max(
+      0,
+      roundQty(Number(mc.quantity || 0) - Number(mc.billedQuantity || 0) - Number(mc.returnedQuantity || 0))
+    ),
+    returnableQuantity: returnableQuantity(mc),
+    transferredFrom: mc.transferredFrom?.project
+      ? {
+          projectId: mc.transferredFrom.project.toString(),
+          projectCode: mc.transferredFrom.projectCode,
+          projectName: mc.transferredFrom.projectName,
+        }
+      : undefined,
     issueDate: mc.issueDate,
     issuedById: mc.issuedBy
       ? mc.issuedBy._id

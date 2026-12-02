@@ -59,13 +59,14 @@ const toAssignmentRows = async (projectId, labours) => {
  * Uses the same endpoints and figures as the Project Details page.
  */
 export const downloadProjectReport = async (projectId) => {
-  const [{ default: ExcelJS }, projRes, matRes, expRes, profRes, labRes] = await Promise.all([
+  const [{ default: ExcelJS }, projRes, matRes, expRes, profRes, labRes, retRes] = await Promise.all([
     import('exceljs'),
     axiosInstance.get(`/projects/${projectId}`),
     axiosInstance.get(`/projects/${projectId}/material-consumptions`),
     axiosInstance.get(`/projects/${projectId}/expenses`),
     axiosInstance.get(`/projects/${projectId}/profitability`),
     axiosInstance.get(`/projects/${projectId}/labours`),
+    axiosInstance.get(`/projects/${projectId}/material-returns`).catch(() => ({ data: { data: [] } })),
   ]);
 
   const project = projRes.data.data;
@@ -79,6 +80,7 @@ export const downloadProjectReport = async (projectId) => {
       project,
       profitability: profRes.data.data,
       materials: matRes.data.data || [],
+      returns: retRes.data?.data || [],
       expenses: expRes.data.data || [],
       labours,
       labourRows,

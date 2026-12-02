@@ -289,7 +289,11 @@ export const createProjectInvoice = async (
         throw error;
       }
 
-      const remainingUnbilled = Number(mc.quantity) - Number(mc.billedQuantity || 0);
+      // Leftover returned from the site is no longer billable
+      const remainingUnbilled =
+        Math.round(
+          (Number(mc.quantity) - Number(mc.billedQuantity || 0) - Number((mc as any).returnedQuantity || 0)) * 1000
+        ) / 1000;
       if (qty > remainingUnbilled) {
         const error = new Error(
           `Cannot bill ${qty} units for ${mc.productName}. Maximum remaining unbilled: ${remainingUnbilled}`

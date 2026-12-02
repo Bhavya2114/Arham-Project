@@ -7,7 +7,10 @@ import {
   handleUpdateProject,
   handleDeleteProject,
 } from '../controllers/project.controller';
-import { handleGetMaterialConsumptionsByProject } from '../controllers/materialConsumption.controller';
+import {
+  handleGetMaterialConsumptionsByProject,
+  handleGetMaterialReturnsByProject,
+} from '../controllers/materialConsumption.controller';
 import { handleGetProjectExpensesByProject } from '../controllers/projectExpense.controller';
 import { handleGetProjectInvoicesByProject } from '../controllers/projectInvoice.controller';
 import { handleGetProjectProfitability } from '../controllers/projectProfitability.controller';
@@ -31,6 +34,9 @@ router.get('/next-code', authorize('ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'), h
 
 // GET /api/projects/:projectId/material-consumptions - View materials for a project (ADMIN, SALES, WAREHOUSE, ACCOUNTS)
 router.get('/:projectId/material-consumptions', authorize('ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'), handleGetMaterialConsumptionsByProject);
+
+// GET /api/projects/:projectId/material-returns - Leftover material sent back from this project
+router.get('/:projectId/material-returns', authorize('ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'), handleGetMaterialReturnsByProject);
 
 // GET /api/projects/:projectId/expenses - View expenses for a project (ADMIN, SALES, WAREHOUSE, ACCOUNTS)
 router.get('/:projectId/expenses', authorize('ADMIN', 'SALES', 'WAREHOUSE', 'ACCOUNTS'), handleGetProjectExpensesByProject);

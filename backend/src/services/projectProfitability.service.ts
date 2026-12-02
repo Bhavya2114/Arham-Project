@@ -7,6 +7,7 @@ import { ProjectInvoicePayment } from '../models/ProjectInvoicePayment';
 import { Labour } from '../models/Labour';
 import { mapLabourResponse } from './labour.service';
 import { PROJECT_GST_MULTIPLIER, roundToTwo } from '../constants/projectGst.constants';
+import { getProjectReturnTotals } from './materialReturn.service';
 
 export interface ICategoryCost {
   category: string;
@@ -40,6 +41,14 @@ export interface IProjectProfitability {
   issuedMaterialValueIncludingGST: number; // actualCostTotal + inputGst
   totalSupplierInvoiceValue: number; // Alias to issuedMaterialValueIncludingGST
   missingGstCount: number; // Count of historical records missing GST data
+
+  // Leftover material returned from the site (already taken off the totals above)
+  grossMaterialCost: number; // Issued, before returns
+  returnedMaterialCost: number;
+  returnedInputGst: number;
+  returnedMaterialValueIncludingGST: number;
+  returnedItemCount: number; // Distinct materials returned
+  returnCount: number;
 
   // Expense Breakdown
   expenseCategoryBreakdown: Record<string, number>;
@@ -96,9 +105,15 @@ export const getProjectProfitability = async (projectId: string): Promise<IProje
     issuedMaterialValueIncludingGST += lineIssuedValue;
   }
 
-  totalMaterialCost = roundToTwo(totalMaterialCost);
-  inputGstIssuedMaterials = roundToTwo(inputGstIssuedMaterials);
-  issuedMaterialValueIncludingGST = roundToTwo(issuedMaterialValueIncludingGST);
+  // Leftover material returned from the site comes off at the value it was issued at
+  const returnTotals = await getProjectReturnTotals(projIdObj);
+  const grossMaterialCost = roundToTwo(totalMaterialCost);
+
+  totalMaterialCost = roundToTwo(Math.max(0, totalMaterialCost - returnTotals.returnedMaterialCost));
+  inputGstIssuedMaterials = roundToTwo(Math.max(0, inputGstIssuedMaterials - returnTotals.returnedInputGst));
+  issuedMaterialValueIncludingGST = roundToTwo(
+    Math.max(0, issuedMaterialValueIncludingGST - returnTotals.returnedMaterialValueIncludingGST)
+  );
   const totalInputGstClaimable = inputGstIssuedMaterials;
   const inputGstPurchasedMaterials = null;
   const missingGstCount = 0;
@@ -209,6 +224,9 @@ export const getProjectProfitability = async (projectId: string): Promise<IProje
     issuedMaterialValueIncludingGST,
     totalSupplierInvoiceValue: issuedMaterialValueIncludingGST,
     missingGstCount,
+
+    grossMaterialCost,
+    ...returnTotals,
 
     expenseCategoryBreakdown,
 

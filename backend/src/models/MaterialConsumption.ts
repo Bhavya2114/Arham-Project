@@ -20,6 +20,14 @@ export interface IMaterialConsumption extends Document {
   issuedBy: mongoose.Types.ObjectId;
   notes?: string;
   billedQuantity: number;
+  // Leftover quantity sent back from the site (to the store or another project)
+  returnedQuantity: number;
+  // Set when this issue came from another project's leftover instead of the store
+  transferredFrom?: {
+    project: mongoose.Types.ObjectId;
+    projectCode?: string;
+    projectName?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -114,6 +122,22 @@ const materialConsumptionSchema = new Schema<IMaterialConsumption>(
       type: Number,
       default: 0,
       min: 0,
+    },
+    returnedQuantity: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    transferredFrom: {
+      type: new Schema(
+        {
+          project: { type: Schema.Types.ObjectId, ref: 'Project' },
+          projectCode: { type: String, trim: true },
+          projectName: { type: String, trim: true },
+        },
+        { _id: false }
+      ),
+      default: undefined,
     },
   },
   {

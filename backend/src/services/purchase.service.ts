@@ -492,7 +492,8 @@ const buildDeletionPlan = async (purchase: any) => {
     for (const mc of consumptions as any[]) {
       if (shortfall <= 0) break;
       if (mc.product.toString() !== productId) continue;
-      const takeQty = Math.min(Number(mc.quantity || 0), shortfall);
+      // Quantity already returned from the site stays on record (it went back to stock or elsewhere)
+      const takeQty = Math.min(Number(mc.quantity || 0) - Number(mc.returnedQuantity || 0), shortfall);
       if (takeQty <= 0) continue;
       shortfall = roundToTwo(shortfall - takeQty);
       consumptionChanges.push({ consumption: mc, takeQty });

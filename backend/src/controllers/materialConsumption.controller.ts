@@ -6,6 +6,29 @@ import {
   createMaterialConsumption,
 } from '../services/materialConsumption.service';
 import { successResponse } from '../utils/apiResponse';
+import { createMaterialReturn, getMaterialReturnsByProject } from '../services/materialReturn.service';
+
+export const handleCreateMaterialReturn = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const result = await createMaterialReturn(req.body, req.user?.id || '');
+    res.status(201).json(successResponse('Material returned successfully', result));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const handleGetMaterialReturnsByProject = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const items = await getMaterialReturnsByProject(req.params.projectId as string);
+    res.status(200).json(successResponse('Project material returns retrieved successfully', items));
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const handleGetMaterialConsumptions = async (
   req: Request,

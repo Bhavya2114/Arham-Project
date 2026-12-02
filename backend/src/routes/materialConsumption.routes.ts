@@ -3,7 +3,9 @@ import {
   handleGetMaterialConsumptions,
   handleGetMaterialConsumptionById,
   handleCreateMaterialConsumption,
+  handleCreateMaterialReturn,
 } from '../controllers/materialConsumption.controller';
+import { createMaterialReturnSchema } from '../validators/materialReturn.validator';
 import { authenticate } from '../middleware/auth.middleware';
 import { authorize } from '../middleware/role.middleware';
 import { validate } from '../middleware/validate.middleware';
@@ -22,5 +24,8 @@ router.get('/:id', authorize('ADMIN', 'WAREHOUSE', 'SALES', 'ACCOUNTS'), handleG
 
 // POST /api/material-consumptions - Issue material to project (ADMIN, WAREHOUSE)
 router.post('/', authorize('ADMIN', 'WAREHOUSE'), validate(createMaterialConsumptionSchema), handleCreateMaterialConsumption);
+
+// POST /api/material-consumptions/returns - Send leftover material back to the store or to another project (ADMIN, WAREHOUSE)
+router.post('/returns', authorize('ADMIN', 'WAREHOUSE'), validate(createMaterialReturnSchema), handleCreateMaterialReturn);
 
 export default router;

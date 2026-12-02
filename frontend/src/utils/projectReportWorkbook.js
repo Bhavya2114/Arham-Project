@@ -4,7 +4,7 @@
  */
 import { parseDateParts, formatDateShortMonth } from './dateUtils.js';
 import { PROJECT_GST_RATE } from './projectGst.constants.js';
-import { categoryLabel, materialLine, projectBudgetFigures } from './projectCosts.js';
+import { categoryLabel, materialLine, projectBudgetFigures, returnLine, returnDestinationLabel } from './projectCosts.js';
 
 const FONT = 'Poppins';
 const C = {
@@ -165,7 +165,9 @@ const writeSummary = (wb, data, subtitle) => {
 
   const fig = projectBudgetFigures(project, profitability, labours);
   const lines = materials.map(materialLine);
-  const inputGst = lines.reduce((s, l) => s + l.gst, 0);
+  // Net of leftover returned from the site
+  const inputGst =
+    lines.reduce((s, l) => s + l.gst, 0) - (data.returns || []).map(returnLine).reduce((s, r) => s + r.gst, 0);
 
   // Left block: project details
   ws.getCell('B6').value = 'PROJECT DETAILS';
@@ -328,6 +330,23 @@ const writeInventory = (wb, data, subtitle) => {
     gst: l.gst,
     value: l.value,
   }));
+  // Returned leftover shows as minus lines, so the totals match the project's net material cost
+  (data.returns || [])
+    .map(returnLine)
+    .sort((a, b) => (a.dateKey || '').localeCompare(b.dateKey || ''))
+    .forEach((r) => {
+      rows.push({
+        date: toExcelDate(r.returnDate),
+        material: `${r.productName} (returned ${returnDestinationLabel(r)})`,
+        sku: r.sku || '-',
+        unit: r.unit || '-',
+        qty: -(Number(r.quantity) || 0),
+        unitCost: Number(r.actualCostPrice || 0),
+        cost: -r.cost,
+        gst: -r.gst,
+        value: -r.value,
+      });
+    });
   writeTable(
     ws,
     [
