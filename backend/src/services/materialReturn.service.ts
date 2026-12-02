@@ -49,8 +49,8 @@ export const planReturnAllocation = (issues: any[], requested: number): ReturnCh
   if (quantity > available) {
     throw httpError(
       available > 0
-        ? `Only ${available} can be returned (issued minus already returned and invoiced).`
-        : 'Nothing left to return for this material.',
+        ? `Only ${available} can be transferred (issued minus already transferred and invoiced).`
+        : 'Nothing left to transfer for this material.',
       400
     );
   }
@@ -163,15 +163,15 @@ export const createMaterialReturn = async (input: CreateMaterialReturnInput, use
   let destProject: any = null;
   if (input.destination === 'PROJECT') {
     if (!input.destinationProject || !mongoose.Types.ObjectId.isValid(input.destinationProject)) {
-      throw httpError('Choose the project to send the material to', 400);
+      throw httpError('Choose the project to transfer the material to', 400);
     }
     if (input.destinationProject === input.project) {
-      throw httpError('Choose a different project to send the material to', 400);
+      throw httpError('Choose a different project to transfer the material to', 400);
     }
   }
 
   const [project, product, issues, dest] = await Promise.all([
-    Project.findById(projectId).select('name projectCode status').lean(),
+    Project.findById(projectId).select('name projectCode status startDate').lean(),
     Product.findById(productId).select('_id name').lean(),
     MaterialConsumption.find({ project: projectId, product: productId }).lean(),
     input.destination === 'PROJECT'
@@ -187,7 +187,7 @@ export const createMaterialReturn = async (input: CreateMaterialReturnInput, use
     destProject = dest;
     if (!destProject) throw httpError('Destination project not found', 404);
     if (destProject.status === 'COMPLETED' || destProject.status === 'CANCELLED') {
-      throw httpError(`Cannot send material to a ${destProject.status} project`, 400);
+      throw httpError(`Cannot transfer material to a ${destProject.status} project`, 400);
     }
   }
 
@@ -195,6 +195,13 @@ export const createMaterialReturn = async (input: CreateMaterialReturnInput, use
 
   const rawDate = input.returnDate ? new Date(input.returnDate) : new Date();
   const returnDate = !isNaN(rawDate.getTime()) ? rawDate : new Date();
+
+  // Any date from the project start onwards (after completion is fine), compared as IST calendar dates
+  const istKey = (d: Date) => new Date(new Date(d).getTime() + 330 * 60000).toISOString().slice(0, 10);
+  if ((project as any).startDate && istKey(returnDate) < istKey((project as any).startDate)) {
+    const [y, m, d] = istKey((project as any).startDate).split('-');
+    throw httpError(`The transfer date can't be before the project start (${d}/${m}/${y})`, 400);
+  }
 
   // Reserve the quantities on each source issue. The filter re-checks what is left, so two
   // returns at the same moment can't both take the same leftover.

@@ -20,7 +20,7 @@ export const createMaterialReturnSchema = z
       .transform((v) => (v ? v : undefined)),
   })
   .refine((d) => d.destination !== 'PROJECT' || Boolean(d.destinationProject), {
-    message: 'Choose the project to send the material to',
+    message: 'Choose the project to transfer the material to',
     path: ['destinationProject'],
   });
 

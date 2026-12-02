@@ -188,7 +188,14 @@ const ProjectDetails = () => {
 
   const openReturnModal = (group) => {
     setReturnTarget(group);
-    setReturnForm({ quantity: '', destination: 'INVENTORY', destinationProject: '', returnDate: toApiDateFormat(new Date()) });
+    const today = toApiDateFormat(new Date());
+    const startKey = project?.startDate ? toApiDateFormat(project.startDate) : '';
+    setReturnForm({
+      quantity: '',
+      destination: 'INVENTORY',
+      destinationProject: '',
+      returnDate: startKey && today < startKey ? startKey : today,
+    });
     setReturnError(null);
     if (otherProjects === null) {
       axiosInstance
@@ -215,15 +222,25 @@ const ProjectDetails = () => {
     if (!returnTarget) return;
     const qty = Number(returnForm.quantity);
     if (!returnForm.quantity || isNaN(qty) || qty <= 0) {
-      setReturnError('Enter the quantity to return.');
+      setReturnError('Enter the quantity to transfer.');
       return;
     }
     if (qty > returnTarget.returnable) {
-      setReturnError(`Only ${Number(roundToTwo(returnTarget.returnable))} ${returnTarget.unit || ''} can be returned.`);
+      setReturnError(`Only ${Number(roundToTwo(returnTarget.returnable))} ${returnTarget.unit || ''} can be transferred.`);
+      return;
+    }
+    const startKey = project?.startDate ? toApiDateFormat(project.startDate) : '';
+    const dateKey = returnForm.returnDate ? toApiDateFormat(returnForm.returnDate) : '';
+    if (!dateKey) {
+      setReturnError('Choose the transfer date.');
+      return;
+    }
+    if (startKey && dateKey < startKey) {
+      setReturnError(`The date can't be before the project start (${formatDateToIndian(project.startDate)}).`);
       return;
     }
     if (returnForm.destination === 'PROJECT' && !returnForm.destinationProject) {
-      setReturnError('Choose the project to send it to.');
+      setReturnError('Choose the project to transfer it to.');
       return;
     }
     setIsReturnConfirmOpen(true);
@@ -241,12 +258,12 @@ const ProjectDetails = () => {
         destinationProject: returnForm.destination === 'PROJECT' ? returnForm.destinationProject : undefined,
         returnDate: returnForm.returnDate ? toApiDateFormat(returnForm.returnDate) : undefined,
       });
-      toast.success(returnForm.destination === 'PROJECT' ? 'Material sent to the other project.' : 'Material returned to the store.');
+      toast.success(returnForm.destination === 'PROJECT' ? 'Material transferred to the other project.' : 'Material transferred back to inventory.');
       setIsReturnConfirmOpen(false);
       setReturnTarget(null);
       fetchData();
     } catch (err) {
-      const msg = getErrorMessage(err, 'Failed to return material.');
+      const msg = getErrorMessage(err, 'Failed to transfer material.');
       setIsReturnConfirmOpen(false);
       setReturnError(msg);
       toast.error(msg);
@@ -965,7 +982,7 @@ const ProjectDetails = () => {
               <MiniCard label="Value (incl. GST)" value={formatRupees(totalIssuedValue)} />
               <MiniCard label="Materials" value={byMaterial.length} note={`(${materials.length} issues)`} />
               <MiniCard
-                label="Returned"
+                label="Transferred"
                 value={formatRupees(returnedCost)}
                 note={`(${returnedItemCount} ${returnedItemCount === 1 ? 'item' : 'items'})`}
                 valueClass={returnedCost > 0 ? 'text-[#FFC14D]' : 'text-slate-900'}
@@ -1020,7 +1037,7 @@ const ProjectDetails = () => {
                             <td className="p-3 text-right whitespace-nowrap text-slate-900">
                               {qtyCell(g.qty - g.returned, g.unit)}
                               {g.returned > 0 && (
-                                <span className="ml-1 text-[11px] text-[#FFC14D]">(−{Number(roundToTwo(g.returned))} returned)</span>
+                                <span className="ml-1 text-[11px] text-[#FFC14D]">(−{Number(roundToTwo(g.returned))} transferred)</span>
                               )}
                             </td>
                             <td className="p-3 text-right font-mono text-slate-900">{formatPaise(g.cost)}</td>
@@ -1034,12 +1051,12 @@ const ProjectDetails = () => {
                                   disabled={g.returnable <= 0 || !g.productId}
                                   title={
                                     g.returnable > 0
-                                      ? 'Return leftover to the store or another project'
-                                      : 'Nothing left to return (all returned or invoiced)'
+                                      ? 'Transfer leftover back to inventory or to another project'
+                                      : 'Nothing left to transfer (all transferred or invoiced)'
                                   }
                                   className="px-2.5 py-1 rounded-md text-[11px] border border-[#FFB82E]/30 text-[#FFC14D] bg-[#FFB82E]/10 hover:bg-[#FFB82E]/20 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                                 >
-                                  Return
+                                  Transfer
                                 </button>
                               </td>
                             )}
@@ -1099,7 +1116,7 @@ const ProjectDetails = () => {
                                   {formatDateShortMonth(d.date, '-')}
                                   {returnedCount > 0 && (
                                     <span className={`ml-2 px-1.5 py-0.5 rounded-md border text-[10px] font-medium ${BADGE.amber}`}>
-                                      {returnedCount} returned
+                                      {returnedCount} transferred
                                     </span>
                                   )}
                                 </td>
@@ -1135,7 +1152,7 @@ const ProjectDetails = () => {
                                               <td className="py-2 px-3 text-slate-700">
                                                 {p.name}
                                                 <span className={`ml-2 px-1.5 py-0.5 rounded-md border text-[10px] ${BADGE.amber}`}>
-                                                  Returned {p.dest}
+                                                  {p.dest}
                                                 </span>
                                               </td>
                                               <td className="py-2 px-3 text-right whitespace-nowrap w-40 text-[#FFC14D]">
@@ -1395,6 +1412,8 @@ const ProjectDetails = () => {
         const qty = Number(returnForm.quantity) || 0;
         const overMax = qty > g.returnable;
         const est = qty > 0 && !overMax ? planReturnValue(g.issues, qty) : { cost: 0, gst: 0, value: 0 };
+        // Any date from the project start onwards (after completion is fine)
+        const projectStartKey = project.startDate ? toApiDateFormat(project.startDate) : '';
         const destOptions = (otherProjects || [])
           .filter((p) => (p.id || p._id) !== id && p.status !== 'COMPLETED' && p.status !== 'CANCELLED')
           .map((p) => ({ value: p.id || p._id, label: p.name, hint: p.projectCode, searchText: p.projectCode }));
@@ -1402,7 +1421,7 @@ const ProjectDetails = () => {
         const destText =
           returnForm.destination === 'PROJECT'
             ? `to ${destProject ? `${destProject.hint} ${destProject.label}` : 'the other project'}`
-            : 'back to the store';
+            : 'back to inventory';
         const inputCls =
           'w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm bg-transparent text-slate-900 placeholder-gray-500 focus:outline-none focus:border-[#FFB82E]/60 transition-colors';
         const labelCls = 'block text-xs text-gray-400 mb-1.5';
@@ -1414,7 +1433,7 @@ const ProjectDetails = () => {
                 <div className="bg-white border border-gray-200 rounded-2xl max-w-lg w-full shadow-2xl relative">
                   <div className="flex items-start justify-between px-6 pt-5 pb-1">
                     <div className="min-w-0">
-                      <h3 className="text-lg font-semibold text-slate-900">Return material</h3>
+                      <h3 className="text-lg font-semibold text-slate-900">Transfer material</h3>
                       <p className="text-xs text-gray-400 mt-0.5 truncate">
                         leftover <span className="text-slate-700">{g.name}</span> from{' '}
                         <span className="text-slate-700">{project.name}</span>
@@ -1439,48 +1458,11 @@ const ProjectDetails = () => {
                       </div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className={labelCls}>Quantity</label>
-                        <div className="relative">
-                          <input
-                            type="number"
-                            min="0.001"
-                            step="any"
-                            autoFocus
-                            value={returnForm.quantity}
-                            onChange={(e) => updateReturnForm({ quantity: e.target.value })}
-                            placeholder="0"
-                            className={`${inputCls} pr-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
-                              overMax ? 'border-rose-500/60' : ''
-                            }`}
-                          />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">{g.unit || 'pcs'}</span>
-                        </div>
-                      </div>
-                      <div>
-                        <label className={labelCls}>Date</label>
-                        <IndianDateInput
-                          id="return-material-date"
-                          name="returnDate"
-                          value={returnForm.returnDate}
-                          onChange={(v) => updateReturnForm({ returnDate: v })}
-                          className="py-2.5 sm:text-sm"
-                        />
-                      </div>
-                    </div>
-                    <p className={`text-[11px] -mt-2 px-0.5 ${overMax ? 'text-rose-400' : 'text-gray-400'}`}>
-                      Up to {Number(roundToTwo(g.returnable))} {g.unit || 'pcs'} can be returned
-                      {' '}(issued {Number(roundToTwo(g.qty))}
-                      {g.returned > 0 ? `, ${Number(roundToTwo(g.returned))} already returned` : ''}
-                      {g.billed > 0 ? `, ${Number(roundToTwo(g.billed))} invoiced` : ''}).
-                    </p>
-
                     <div>
-                      <label className={labelCls}>Send to</label>
+                      <label className={labelCls}>Transfer to</label>
                       <div className="grid grid-cols-2 gap-2">
                         {[
-                          { key: 'INVENTORY', label: 'Back to store', note: 'Adds to inventory stock' },
+                          { key: 'INVENTORY', label: 'Back to inventory', note: 'Adds to inventory stock' },
                           { key: 'PROJECT', label: 'Another project', note: 'Issued there at the same price' },
                         ].map((o) => (
                           <button
@@ -1522,6 +1504,44 @@ const ProjectDetails = () => {
                       </div>
                     )}
 
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className={labelCls}>Quantity</label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min="0.001"
+                            step="any"
+                            autoFocus
+                            value={returnForm.quantity}
+                            onChange={(e) => updateReturnForm({ quantity: e.target.value })}
+                            placeholder="0"
+                            className={`${inputCls} pr-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+                              overMax ? 'border-rose-500/60' : ''
+                            }`}
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">{g.unit || 'pcs'}</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className={labelCls}>Date</label>
+                        <IndianDateInput
+                          id="return-material-date"
+                          name="returnDate"
+                          value={returnForm.returnDate}
+                          onChange={(v) => updateReturnForm({ returnDate: v })}
+                          min={projectStartKey || undefined}
+                          className="py-2.5 sm:text-sm"
+                        />
+                      </div>
+                    </div>
+                    <p className={`text-[11px] -mt-2 px-0.5 ${overMax ? 'text-rose-400' : 'text-gray-400'}`}>
+                      Up to {Number(roundToTwo(g.returnable))} {g.unit || 'pcs'} can be transferred
+                      {' '}(issued {Number(roundToTwo(g.qty))}
+                      {g.returned > 0 ? `, ${Number(roundToTwo(g.returned))} already transferred` : ''}
+                      {g.billed > 0 ? `, ${Number(roundToTwo(g.billed))} invoiced` : ''}).
+                    </p>
+
                     {est.cost > 0 && (
                       <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-xs space-y-1.5">
                         <div className="flex justify-between">
@@ -1556,7 +1576,7 @@ const ProjectDetails = () => {
                         disabled={submittingReturn || qty <= 0 || overMax}
                         className="px-6 py-2.5 rounded-xl bg-[#FFB82E] hover:bg-[#FFC14D] text-[#1A1B1E] font-medium text-sm transition-all inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        Return material
+                        Transfer material
                       </button>
                     </div>
                   </form>
@@ -1570,9 +1590,9 @@ const ProjectDetails = () => {
               onConfirm={handleConfirmReturn}
               isLoading={submittingReturn}
               isDanger={false}
-              title="Return material?"
-              confirmText="Yes, return"
-              message={`Return ${Number(roundToTwo(qty))} ${g.unit || 'pcs'} of ${g.name} ${destText}? ${formatPaise(
+              title="Transfer material?"
+              confirmText="Yes, transfer"
+              message={`Transfer ${Number(roundToTwo(qty))} ${g.unit || 'pcs'} of ${g.name} ${destText}? ${formatPaise(
                 est.cost
               )} (excl. GST) comes off ${project.name}'s material cost. This can't be undone.`}
             />

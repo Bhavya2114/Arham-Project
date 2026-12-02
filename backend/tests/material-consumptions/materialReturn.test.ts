@@ -26,7 +26,7 @@ describe('planReturnAllocation (pure)', () => {
       { ...issues[0], billedQuantity: 4 },
       { ...issues[1], returnedQuantity: 5 },
     ];
-    expect(() => planReturnAllocation(used, 7)).toThrow('Only 6 can be returned');
+    expect(() => planReturnAllocation(used, 7)).toThrow('Only 6 can be transferred');
     const chunks = planReturnAllocation(used, 6);
     expect(chunks).toHaveLength(1);
     expect(chunks[0].consumption._id).toBe('a');
@@ -118,7 +118,7 @@ describe('Material return API', () => {
   it('rejects more than issued minus returned', async () => {
     const res = await ret({ quantity: 101, destination: 'INVENTORY' });
     expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/Only 100 can be returned/);
+    expect(res.body.message).toMatch(/Only 100 can be transferred/);
   });
 
   it('returns to inventory: adds stock and lowers project cost at the issue price', async () => {
@@ -182,6 +182,12 @@ describe('Material return API', () => {
     expect(toB.destinationProject.id).toBe(projectB);
   });
 
+  it('will not accept a date before the project start', async () => {
+    const res = await ret({ quantity: 1, destination: 'INVENTORY', returnDate: '2026-05-31' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/before the project start \(01\/06\/2026\)/);
+  });
+
   it('will not send to a completed project or to itself', async () => {
     const done = await ret({ quantity: 1, destination: 'PROJECT', destinationProject: completedProject });
     expect(done.status).toBe(400);
@@ -197,7 +203,7 @@ describe('Material return API', () => {
     await MaterialConsumption.updateOne({ _id: older!._id }, { billedQuantity: 25 });
     const res = await ret({ quantity: 6, destination: 'INVENTORY' });
     expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/Only 5 can be returned/);
+    expect(res.body.message).toMatch(/Only 5 can be transferred/);
     const ok = await ret({ quantity: 5, destination: 'INVENTORY' });
     expect(ok.status).toBe(201);
     const fresh = await MaterialConsumption.findById(older!._id);

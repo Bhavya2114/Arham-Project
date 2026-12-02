@@ -11,7 +11,7 @@ import { createMaterialReturn, getMaterialReturnsByProject } from '../services/m
 export const handleCreateMaterialReturn = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const result = await createMaterialReturn(req.body, req.user?.id || '');
-    res.status(201).json(successResponse('Material returned successfully', result));
+    res.status(201).json(successResponse('Material transferred successfully', result));
   } catch (error) {
     next(error);
   }

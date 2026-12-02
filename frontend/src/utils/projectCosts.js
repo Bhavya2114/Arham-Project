@@ -72,8 +72,8 @@ export const returnLine = (r) => ({
 
 export const returnDestinationLabel = (r) =>
   r.destinationType === 'PROJECT'
-    ? `to ${[r.destinationProject?.projectCode, r.destinationProject?.name].filter(Boolean).join(' ') || 'another project'}`
-    : 'to store';
+    ? `Transferred to ${[r.destinationProject?.projectCode, r.destinationProject?.name].filter(Boolean).join(' ') || 'another project'}`
+    : 'Transferred back to inventory';
 
 // Wages / contract amounts earned so far, as returned by /projects/:id/labours
 export const sumLabourEarned = (labours) => labours.reduce((sum, l) => sum + (Number(l.totalEarned) || 0), 0);

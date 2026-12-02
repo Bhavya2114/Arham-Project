@@ -90,7 +90,13 @@ const Stock = () => {
     const matchesStatus = statusFilter ? status === statusFilter : true;
 
     return matchesSearch && matchesStatus;
-  });
+  })
+    // In-stock items first, highest quantity on top; out of stock at the bottom (bhavya)
+    .sort(
+      (a, b) =>
+        (Number(b.currentStock) || 0) - (Number(a.currentStock) || 0) ||
+        String(a.name || '').localeCompare(String(b.name || ''))
+    );
 
   // CSV Export Handler (keeps full accounting data including SKU, but sets simplified stock status)
   const handleExportCSV = () => {

@@ -337,7 +337,7 @@ const writeInventory = (wb, data, subtitle) => {
     .forEach((r) => {
       rows.push({
         date: toExcelDate(r.returnDate),
-        material: `${r.productName} (returned ${returnDestinationLabel(r)})`,
+        material: `${r.productName} (${returnDestinationLabel(r)})`,
         sku: r.sku || '-',
         unit: r.unit || '-',
         qty: -(Number(r.quantity) || 0),
