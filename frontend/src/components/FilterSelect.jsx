@@ -7,7 +7,8 @@ import { LuChevronDown, LuCheck } from 'react-icons/lu';
  * options: [{ value, label, hint? }] — hint is shown muted on the right (e.g. a project code).
  * placeholder: label of the empty "all" option; leave it out when a value must always be picked.
  * size: 'sm' for filter bars, 'md' to match form inputs.
- * searchable: show a type-to-search box at the top of the open list (matches name or SKU).
+ * searchable: show a type-to-search box at the top of the open list (matches label or option.searchText, e.g. SKU or city).
+ * searchPlaceholder: text shown in that search box.
  * The open list is drawn in a portal with position: fixed, so a parent scroll box (overflow) can't clip it.
  * It opens upward when there isn't enough room below the field.
  */
@@ -15,7 +16,7 @@ const LIST_MAX_HEIGHT = 288; // same as the old max-h-72
 const GAP = 6;
 const EDGE = 8; // keep this much space from the window edge
 
-const FilterSelect = ({ value, onChange, options, placeholder, size = 'sm', searchable = false }) => {
+const FilterSelect = ({ value, onChange, options, placeholder, size = 'sm', searchable = false, searchPlaceholder = 'Type to search...' }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [pos, setPos] = useState(null);
@@ -84,7 +85,7 @@ const FilterSelect = ({ value, onChange, options, placeholder, size = 'sm', sear
   // Form-size lists match the field width and wrap long names; filter lists can grow to fit
   const listWidth = size === 'md' ? '' : 'w-max max-w-xs';
   const selected = allOptions.find((o) => o.value === value) || allOptions[0];
-  // Every typed word must appear in the name or SKU, in any order ("cable 4mm" finds "4MM 4C CABLE")
+  // Every typed word must appear in the label or searchText (name, SKU, city...), in any order ("cable 4mm" finds "4MM 4C CABLE")
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shownOptions =
     searchable && words.length
@@ -140,7 +141,7 @@ const FilterSelect = ({ value, onChange, options, placeholder, size = 'sm', sear
                   if (first) choose(first.value);
                 }
               }}
-              placeholder="Type to search..."
+              placeholder={searchPlaceholder}
               className={`sticky top-0 z-10 w-full mb-1.5 px-3 py-2 rounded-lg ${textSize} bg-[#1F2024] border border-[#2A2B30] focus:border-[#FFB82E]/60 outline-none text-[#F4F1EA] placeholder-[#75716A]`}
             />
           )}

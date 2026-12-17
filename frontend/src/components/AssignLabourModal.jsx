@@ -217,6 +217,8 @@ const AssignLabourModal = ({
     return {
       value: l.id || l._id,
       label: l.name,
+      // Search also matches city and mobile, so two workers with the same name can be told apart
+      searchText: `${city} ${l.mobile || ''}`,
       hint: isContractor
         ? `${city} · ${onProjects ? `${onProjects} ${onProjects === 1 ? 'project' : 'projects'}` : 'Free'}`
         : `${city} · ₹${Number(l.dailyWage || 0).toLocaleString('en-IN')}/day`,
@@ -289,6 +291,8 @@ const AssignLabourModal = ({
                 value={selectedLabourId}
                 placeholder={isContractor ? 'Choose a contractor' : 'Choose a worker'}
                 options={labourOptions}
+                searchable
+                searchPlaceholder="Search by name, city or mobile..."
                 onChange={(v) => {
                   setSelectedLabourId(v);
                   if (fieldError) setFieldError('');
