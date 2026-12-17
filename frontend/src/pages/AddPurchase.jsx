@@ -499,10 +499,12 @@ const AddPurchase = () => {
   const hasCgstSgst = !hasIgst || calculatedItems.some((i) => (i.cgstAmount || 0) > 0 || (i.sgstAmount || 0) > 0);
 
   const productOptions = [
-    { value: 'NEW', label: '+ New product' },
+    // alwaysShow: "+ New product" stays in the list while searching, so a product that isn't found can still be added
+    { value: 'NEW', label: '+ New product', alwaysShow: true },
     ...products.map((p) => ({
       value: p.id || p._id,
       label: p.name,
+      searchText: p.sku,
       hint: `${p.currentStock !== undefined ? p.currentStock : 0} in stock`,
     })),
   ];
@@ -768,6 +770,8 @@ const AddPurchase = () => {
                                   onChange={(v) => handleItemFieldChange(item.id, 'productId', v)}
                                   options={productOptions}
                                   placeholder="Choose product"
+                                  searchable
+                                  searchPlaceholder="Search product name or SKU..."
                                 />
                               </div>
                             </div>

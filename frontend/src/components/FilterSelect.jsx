@@ -9,6 +9,7 @@ import { LuChevronDown, LuCheck } from 'react-icons/lu';
  * size: 'sm' for filter bars, 'md' to match form inputs.
  * searchable: show a type-to-search box at the top of the open list (matches label or option.searchText, e.g. SKU or city).
  * searchPlaceholder: text shown in that search box.
+ * option.alwaysShow: keep that option (e.g. "+ New product") in the list while searching; Enter never picks it.
  * The open list is drawn in a portal with position: fixed, so a parent scroll box (overflow) can't clip it.
  * It opens upward when there isn't enough room below the field.
  */
@@ -91,10 +92,13 @@ const FilterSelect = ({ value, onChange, options, placeholder, size = 'sm', sear
     searchable && words.length
       ? allOptions.filter((o) => {
           if (!o.value) return false;
+          if (o.alwaysShow) return true;
           const text = `${o.label} ${o.searchText || ''}`.toLowerCase();
           return words.every((w) => text.includes(w));
         })
       : allOptions;
+
+  const matchCount = shownOptions.filter((o) => o.value && !o.alwaysShow).length;
 
   const choose = (v) => {
     onChange(v);
@@ -137,7 +141,7 @@ const FilterSelect = ({ value, onChange, options, placeholder, size = 'sm', sear
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  const first = shownOptions.find((o) => o.value);
+                  const first = shownOptions.find((o) => o.value && !o.alwaysShow);
                   if (first) choose(first.value);
                 }
               }}
@@ -145,7 +149,7 @@ const FilterSelect = ({ value, onChange, options, placeholder, size = 'sm', sear
               className={`sticky top-0 z-10 w-full mb-1.5 px-3 py-2 rounded-lg ${textSize} bg-[#1F2024] border border-[#2A2B30] focus:border-[#FFB82E]/60 outline-none text-[#F4F1EA] placeholder-[#75716A]`}
             />
           )}
-          {searchable && shownOptions.length === 0 && (
+          {searchable && words.length > 0 && matchCount === 0 && (
             <p className={`px-3 py-2 ${textSize} text-[#75716A]`}>No matching items</p>
           )}
           {shownOptions.map((o) => {
