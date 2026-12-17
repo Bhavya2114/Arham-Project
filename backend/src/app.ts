@@ -65,6 +65,9 @@ app.use(
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
     exposedHeaders: ['Authorization', 'Content-Disposition'],
+    // Let the browser remember this permission check for 2 hours (Chrome's maximum),
+    // so it doesn't send an extra request before almost every API call.
+    maxAge: 7200,
   })
 );
 app.use(express.json());
